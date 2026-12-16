@@ -9,6 +9,7 @@
     "dotenv": "^18.0.10",
     "express": "^5.3.0",
     "jsonwebtoken": "^9.0.3",
+    "multer": "^2.5.0",
     "mysql2": "^3.24.6",
     "node": "^27.0.0-alpha.0.1.1"
   },
@@ -17,5 +18,9 @@
   },
   "overrides": {
     "minimatch": "^11.0.1"
+  },
+  "allowScripts": {
+    "bcrypt@6.0.0": true,
+    "node@27.0.0-alpha.0.1.1": true
   }
 }

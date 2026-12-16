@@ -1,5 +1,38 @@
 const juegosServicio = require("../servicios/juegosServicio");
 
+const armarDatosJuego = (req) => {
+    const { Titulo, DescJuego, Precio, Saga } = req.body;
+
+    const parsear = (valor) => {
+        try {
+            return JSON.parse(valor || "[]");
+        } catch {
+            return [];
+        }
+    };
+
+    const datos = {
+        Titulo,
+        DescJuego,
+        Precio: Number(Precio),
+        Saga,
+        Categoria: parsear(req.body.Categoria),
+        Tipo: parsear(req.body.Tipo),
+        Portada: req.body.Portada || null,
+        Banner: req.body.Banner || null,
+    };
+
+    if (req.files?.portada) {
+        datos.Portada = `/uploads/juegos/${req.files.portada[0].filename}`;
+    }
+
+    if (req.files?.banner) {
+        datos.Banner = `/uploads/juegos/${req.files.banner[0].filename}`;
+    }
+
+    return datos;
+};
+
 const listarJuegos = async (req, res) => {
     try {
         const juegos = await juegosServicio.listarJuegos();
@@ -20,7 +53,14 @@ const listarJuegos = async (req, res) => {
 
 const crearJuego = async (req, res) => {
     try {
-        const respuesta = await juegosServicio.crearJuego(req.body);
+        console.log("Archivos recibidos:", req.files);
+        console.log("Datos recibidos:", req.body);
+
+        const datos = armarDatosJuego(req);
+
+        console.log("Datos procesados:", datos);
+
+        const respuesta = await juegosServicio.crearJuego(datos);
 
         res.status(201).json(respuesta);
 
@@ -56,7 +96,7 @@ const eliminarJuego = async (req, res) => {
 const modificarJuego = async (req, res) => {
     try {
         const { id } = req.params;
-        const datos = req.body;
+        const datos = armarDatosJuego(req);
 
         const respuesta = await juegosServicio.modificarJuego(id, datos);
 
