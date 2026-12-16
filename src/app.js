@@ -11,10 +11,11 @@ app.use(cors({
 }));
 
 const authRoutes = require('./rutas/authRuta');
+const juegosRoutes = require('./rutas/juegosRuta');
 
 app.use(express.json());
 
 app.use("/api/auth", authRoutes);
-app.post('/login', authRoutes);
+app.use('/api/juegos', juegosRoutes)
 
 module.exports = app;

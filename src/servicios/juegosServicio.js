@@ -1,12 +1,116 @@
+require('dotenv').config();
 const db = require("../db");
 
-const listarJuegos = async () => {
-    const [juegos] = await db.promise().query(
-        "SELECT * FROM Juegos"
-    );
-    return juegos;
-};
+async function listarJuegos() {
+    try {
+        const [juegos] = await db.execute(
+            `SELECT idJuego, Titulo, Precio, DescJuego, Portada
+             FROM Juegos`
+        );
+
+        return {
+            ok: true,
+            mensaje: 'Juegos obtenidos correctamente',
+            juegos
+        };
+
+    } catch (error) {
+        console.error('Error al listar juegos:', error);
+        throw error;
+    }
+}
+
+async function crearJuego(datos) {
+    try {
+        const {
+            Titulo,
+            DescJuego,
+            Precio,
+            Portada,
+            Banner
+        } = datos;
+
+        const [resultado] = await db.execute(
+            `INSERT INTO Juegos
+            (Titulo, DescJuego, Precio, Portada, Banner)
+            VALUES (?, ?, ?, ?, ?)`,
+            [Titulo, DescJuego, Precio, Portada, Banner]
+        );
+
+        return {
+            ok: true,
+            mensaje: "Juego creado correctamente",
+            idJuego: resultado.insertId
+        };
+
+    } catch (error) {
+        console.error("Error al crear juego:", error);
+        throw error;
+    }
+}
+
+async function eliminarJuego(id) {
+    try {
+        const [resultado] = await db.execute(
+            `DELETE FROM Juegos WHERE idJuego = ?`,
+            [id]
+        );
+
+        if (resultado.affectedRows === 0) {
+            const error = new Error("No se encontró el videojuego");
+            error.status = 404;
+            throw error;
+        }
+
+        return {
+            ok: true,
+            mensaje: "Juego eliminado correctamente"
+        };
+
+    } catch (error) {
+        console.error("Error al eliminar juego:", error);
+        throw error;
+    }
+}
+
+async function modificarJuego(id, datos) {
+    try {
+        const {
+            Titulo,
+            DescJuego,
+            Precio,
+            Portada,
+            Banner
+        } = datos;
+
+        const [resultado] = await db.execute(
+            `UPDATE Juegos
+             SET Titulo = ?,
+                 DescJuego = ?,
+                 Precio = ?,
+                 Portada = ?,
+                 Banner = ?
+             WHERE idJuego = ?`,
+            [Titulo, DescJuego, Precio, Portada, Banner, id]
+        );
+
+        if (resultado.affectedRows === 0) {
+            const error = new Error("No se encontró el videojuego");
+            error.status = 404;
+            throw error;
+        }
+
+        return {
+            ok: true,
+            mensaje: "Juego actualizado correctamente"
+        };
+
+    } catch (error) {
+        console.error("Error al modificar juego:", error);
+        throw error;
+    }
+}
 
 module.exports = {
-    listarJuegos
+    listarJuegos, crearJuego, eliminarJuego, modificarJuego
 };

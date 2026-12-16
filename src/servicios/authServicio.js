@@ -78,7 +78,6 @@ async function login(identificador, pass) {
         [identificador, identificador]
     );
 
-    // Comprobar si existe el usuario
     if (usuarios.length === 0) {
         const error = new Error('Usuario o contraseña incorrectos');
         error.status = 401;
@@ -87,7 +86,6 @@ async function login(identificador, pass) {
 
     const usuario = usuarios[0];
 
-    // Comparar la contraseña
     const contraseñaValida = await bcrypt.compare(
         pass,
         usuario.ContraseñaUsuario
@@ -99,7 +97,6 @@ async function login(identificador, pass) {
         throw error;
     }
 
-    // Generar token
     const token = jwt.sign(
         { idUsuario: usuario.idUsuario },
         process.env.JWT_SECRET,
