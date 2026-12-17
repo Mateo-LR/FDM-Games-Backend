@@ -1,7 +1,5 @@
-
 const db = require("../db");
 
-// Busca el carrito del usuario o crea uno si todavía no existe.
 const obtenerOCrearCarrito = async (conexion, idUsuario) => {
     const [carritos] = await conexion.execute(
         "SELECT idCarrito FROM Carrito WHERE idUsuario = ? LIMIT 1",
@@ -53,7 +51,6 @@ const listarCarrito = async (idUsuario) => {
     return resultado;
 };
 
-// Agregar un juego al carrito.
 const agregarJuego = async (idUsuario, idJuego) => {
     const conexion = await db.getConnection();
 
@@ -64,11 +61,11 @@ const agregarJuego = async (idUsuario, idJuego) => {
             conexion,
             idUsuario
         );
-
+        
         await conexion.execute(
-            `INSERT INTO DetalleCarrito (idCarrito, idJuego, Cantidad)
-             VALUES (?, ?, 1)
-             ON DUPLICATE KEY UPDATE Cantidad = Cantidad + 1`,
+            `INSERT IGNORE INTO DetalleCarrito
+            (idCarrito, idJuego, Cantidad)
+            VALUES (?, ?, 1)`,
             [idCarrito, idJuego]
         );
 
@@ -114,7 +111,6 @@ const modificarCantidad = async (idUsuario, idJuego, cantidad) => {
     return { mensaje: "Cantidad actualizada" };
 };
 
-// Eliminar un juego del carrito.
 const eliminarJuego = async (idUsuario, idJuego) => {
     const [resultado] = await db.execute(
         `DELETE DC
@@ -133,7 +129,6 @@ const eliminarJuego = async (idUsuario, idJuego) => {
     return { mensaje: "Juego eliminado del carrito" };
 };
 
-// Pasar los juegos del carrito a la biblioteca.
 const comprarCarrito = async (idUsuario) => {
     const conexion = await db.getConnection();
 
@@ -162,9 +157,8 @@ const comprarCarrito = async (idUsuario) => {
 
         await conexion.execute(
             `INSERT IGNORE INTO Biblioteca (idUsuario, idJuego, Favorito)
-             SELECT ?, idJuego, 0
-             FROM DetalleCarrito
-             WHERE idCarrito = ?`,
+            SELECT ?, DC.idJuego, 0 FROM Carrito C INNER JOIN DetalleCarrito DC
+            ON C.idCarrito = DC.idCarrito WHERE C.idUsuario = ?;`,
             [idUsuario, idCarrito]
         );
 
