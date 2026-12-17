@@ -88,8 +88,28 @@ async function modificarFavorito(idUsuario, idJuego, favorito) {
     };
 }
 
+async function eliminarJuego(idUsuario, idJuego) {
+    const [resultado] = await db.execute(
+        `DELETE FROM Biblioteca
+         WHERE idUsuario = ? AND idJuego = ?`,
+        [idUsuario, idJuego]
+    );
+
+    if (resultado.affectedRows === 0) {
+        const error = new Error("El juego no está en tu biblioteca");
+        error.status = 404;
+        throw error;
+    }
+
+    return {
+        ok: true,
+        mensaje: "Juego eliminado de tu biblioteca"
+    };
+}
+
 module.exports = {
     listarBiblioteca,
     agregarJuegos,
-    modificarFavorito
+    modificarFavorito,
+    eliminarJuego
 };

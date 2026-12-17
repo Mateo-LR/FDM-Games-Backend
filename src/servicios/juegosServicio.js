@@ -1,10 +1,5 @@
-
 require('dotenv').config();
 const db = require("../db");
-
-// ======================================
-// LISTAR JUEGOS
-// ======================================
 
 async function listarJuegos() {
     try {
@@ -30,7 +25,6 @@ async function listarJuegos() {
             FROM Juegos J`
         );
 
-        // Convertir la cadena de categorías en un array.
         const juegosProcesados = juegos.map(juego => ({
             ...juego,
             Categoria: juego.Categoria
@@ -49,10 +43,6 @@ async function listarJuegos() {
         throw error;
     }
 }
-
-// ======================================
-// CREAR JUEGO
-// ======================================
 
 async function crearJuego(datos) {
     const conexion = await db.getConnection();
@@ -78,7 +68,6 @@ async function crearJuego(datos) {
 
         const idJuego = resultado.insertId;
 
-        // Guardar las categorías del videojuego.
         if (Array.isArray(Categoria) && Categoria.length > 0) {
             const valores = Categoria.map(idCategoria => [
                 idJuego,
@@ -111,10 +100,6 @@ async function crearJuego(datos) {
     }
 }
 
-// ======================================
-// ELIMINAR JUEGO
-// ======================================
-
 async function eliminarJuego(id) {
     try {
         const [resultado] = await db.execute(
@@ -138,10 +123,6 @@ async function eliminarJuego(id) {
         throw error;
     }
 }
-
-// ======================================
-// MODIFICAR JUEGO
-// ======================================
 
 async function modificarJuego(id, datos) {
     const conexion = await db.getConnection();
@@ -179,7 +160,6 @@ async function modificarJuego(id, datos) {
             [Titulo, DescJuego, Precio, Portada, Banner, id]
         );
 
-        // Modificar categorías solamente si se enviaron.
         if (datos.Categoria !== undefined) {
 
             if (!Array.isArray(datos.Categoria)) {

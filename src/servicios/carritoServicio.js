@@ -131,11 +131,8 @@ const eliminarJuego = async (idUsuario, idJuego) => {
 
 const comprarCarrito = async (idUsuario) => {
     const conexion = await db.getConnection();
-
     try {
         await conexion.beginTransaction();
-
-        // 1. Buscar el carrito del usuario y bloquearlo
         const [carritos] = await conexion.execute(
             `SELECT idCarrito
              FROM Carrito
@@ -150,8 +147,6 @@ const comprarCarrito = async (idUsuario) => {
         }
 
         const idCarrito = carritos[0].idCarrito;
-
-        // 2. Obtener los juegos, cantidades y precios actuales
         const [juegos] = await conexion.execute(
             `SELECT
                 DC.idJuego,
@@ -169,13 +164,11 @@ const comprarCarrito = async (idUsuario) => {
             throw new Error("El carrito está vacío");
         }
 
-        // 3. Calcular el total en el backend
         const total = juegos.reduce((acumulado, juego) => {
             return acumulado +
                 Number(juego.Precio) * Number(juego.Cantidad);
         }, 0);
 
-        // 4. Registrar la venta
         const fechaVenta = Math.floor(Date.now() / 1000);
 
         const [venta] = await conexion.execute(
@@ -187,7 +180,6 @@ const comprarCarrito = async (idUsuario) => {
 
         const idVenta = venta.insertId;
 
-        // 5. Registrar cada juego comprado
         for (const juego of juegos) {
             await conexion.execute(
                 `INSERT INTO DetalleVentas
@@ -202,7 +194,6 @@ const comprarCarrito = async (idUsuario) => {
             );
         }
 
-        // 6. Agregar los juegos a la biblioteca
         await conexion.execute(
             `INSERT IGNORE INTO Biblioteca
              (idUsuario, idJuego, Favorito)
@@ -212,14 +203,12 @@ const comprarCarrito = async (idUsuario) => {
             [idUsuario, idCarrito]
         );
 
-        // 7. Vaciar el carrito
         await conexion.execute(
             `DELETE FROM DetalleCarrito
              WHERE idCarrito = ?`,
             [idCarrito]
         );
 
-        // 8. Confirmar todas las operaciones
         await conexion.commit();
 
         return {

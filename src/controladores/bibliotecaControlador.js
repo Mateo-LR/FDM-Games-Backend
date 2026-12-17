@@ -86,8 +86,38 @@ async function modificarFavorito(req, res) {
     }
 }
 
+async function eliminarJuego(req, res) {
+    try {
+        const idUsuario = req.usuario.idUsuario;
+        const idJuego = Number(req.params.idJuego);
+
+        if (!Number.isInteger(idJuego) || idJuego <= 0) {
+            return res.status(400).json({
+                ok: false,
+                mensaje: "ID de juego inválido"
+            });
+        }
+
+        const resultado = await bibliotecaServicio.eliminarJuego(
+            idUsuario,
+            idJuego
+        );
+
+        res.status(200).json(resultado);
+
+    } catch (error) {
+        console.error("Error al eliminar juego de biblioteca:", error);
+
+        res.status(error.status || 500).json({
+            ok: false,
+            mensaje: error.message || "Error al eliminar el juego"
+        });
+    }
+}
+
 module.exports = {
     listarBiblioteca,
     agregarJuegos,
-    modificarFavorito
+    modificarFavorito,
+    eliminarJuego
 };
