@@ -71,7 +71,7 @@ async function registro(nombre, email, pass) {
 async function login(identificador, pass) {
 
     const [usuarios] = await db.execute(
-        `SELECT idUsuario, NombreUsuario, CorreoUsuario, ContraseñaUsuario
+        `SELECT idUsuario, NombreUsuario, CorreoUsuario, ContraseñaUsuario, Rol
          FROM Usuarios
          WHERE NombreUsuario = ? OR CorreoUsuario = ?
          LIMIT 1`,
@@ -83,24 +83,23 @@ async function login(identificador, pass) {
         error.status = 401;
         throw error;
     }
-
     const usuario = usuarios[0];
-
     const contraseñaValida = await bcrypt.compare(
         pass,
         usuario.ContraseñaUsuario
     );
-
     if (!contraseñaValida) {
         const error = new Error('Usuario o contraseña incorrectos');
         error.status = 401;
         throw error;
     }
-
     const token = jwt.sign(
-        { idUsuario: usuario.idUsuario },
+    {
+        idUsuario: usuario.idUsuario,
+        rol: usuario.Rol
+    },
         process.env.JWT_SECRET,
-        { expiresIn: '2h' }
+        { expiresIn: "1d" }
     );
 
     return {
@@ -110,7 +109,8 @@ async function login(identificador, pass) {
         usuario: {
             idUsuario: usuario.idUsuario,
             nombre: usuario.NombreUsuario,
-            email: usuario.CorreoUsuario
+            email: usuario.CorreoUsuario,
+            rol: usuario.Rol
         }
     };
 }

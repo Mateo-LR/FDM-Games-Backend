@@ -4,7 +4,7 @@ const db = require("../db");
 async function listarJuegos() {
     try {
         const [juegos] = await db.execute(
-            `SELECT idJuego, Titulo, Precio, DescJuego, Portada
+            `SELECT idJuego, Titulo, Precio, DescJuego, Portada, Banner
              FROM Juegos`
         );
 
@@ -73,15 +73,26 @@ async function eliminarJuego(id) {
     }
 }
 
+
 async function modificarJuego(id, datos) {
     try {
-        const {
-            Titulo,
-            DescJuego,
-            Precio,
-            Portada,
-            Banner
-        } = datos;
+        const [juegos] = await db.execute(
+            `SELECT * FROM Juegos WHERE idJuego = ?`,
+            [id]
+        );
+
+        if (juegos.length === 0) {
+            const error = new Error("No se encontró el videojuego");
+            error.status = 404;
+            throw error;
+        }
+
+        const juegoActual = juegos[0];
+        const Titulo = datos.Titulo ?? juegoActual.Titulo;
+        const DescJuego = datos.DescJuego ?? juegoActual.DescJuego;
+        const Precio = datos.Precio ?? juegoActual.Precio;
+        const Portada = datos.Portada ?? juegoActual.Portada;
+        const Banner = datos.Banner ?? juegoActual.Banner;
 
         const [resultado] = await db.execute(
             `UPDATE Juegos
@@ -94,12 +105,6 @@ async function modificarJuego(id, datos) {
             [Titulo, DescJuego, Precio, Portada, Banner, id]
         );
 
-        if (resultado.affectedRows === 0) {
-            const error = new Error("No se encontró el videojuego");
-            error.status = 404;
-            throw error;
-        }
-
         return {
             ok: true,
             mensaje: "Juego actualizado correctamente"
@@ -110,6 +115,7 @@ async function modificarJuego(id, datos) {
         throw error;
     }
 }
+
 
 module.exports = {
     listarJuegos, crearJuego, eliminarJuego, modificarJuego

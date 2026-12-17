@@ -1,39 +1,54 @@
 const juegosServicio = require("../servicios/juegosServicio");
 
-const armarDatosJuego = (req) => {
+
+const armarDatosJuego = (req, juegoActual = {}) => {
+
     const { Titulo, DescJuego, Precio, Saga } = req.body;
 
-    const parsear = (valor) => {
+    const parsear = (valor, anterior) => {
+        if (valor === undefined) return anterior || [];
+
         try {
-            return JSON.parse(valor || "[]");
+            return JSON.parse(valor);
         } catch {
             return [];
         }
     };
 
     const datos = {
-        Titulo,
-        DescJuego,
-        Precio: Number(Precio),
-        Saga,
-        Categoria: parsear(req.body.Categoria),
-        Tipo: parsear(req.body.Tipo),
-        Portada: req.body.Portada || null,
-        Banner: req.body.Banner || null,
+        Titulo: Titulo ?? juegoActual.Titulo,
+        DescJuego: DescJuego ?? juegoActual.DescJuego,
+        Precio: Precio !== undefined
+            ? Number(Precio)
+            : juegoActual.Precio,
+        Saga: Saga ?? juegoActual.Saga,
+
+        Categoria: parsear(req.body.Categoria, juegoActual.Categoria),
+        Tipo: parsear(req.body.Tipo, juegoActual.Tipo),
+
+        Portada: juegoActual.Portada || null,
+        Banner: juegoActual.Banner || null
     };
 
-    if (req.files?.portada) {
-        datos.Portada = `/uploads/juegos/${req.files.portada[0].filename}`;
+    if (req.files?.portada?.[0]) {
+        datos.Portada =
+            `/uploads/juegos/${req.files.portada[0].filename}`;
+    } else if (req.body.Portada) {
+        datos.Portada = req.body.Portada;
     }
 
-    if (req.files?.banner) {
-        datos.Banner = `/uploads/juegos/${req.files.banner[0].filename}`;
+    if (req.files?.banner?.[0]) {
+        datos.Banner =
+            `/uploads/juegos/${req.files.banner[0].filename}`;
+    } else if (req.body.Banner) {
+        datos.Banner = req.body.Banner;
     }
 
     return datos;
 };
 
-const listarJuegos = async (req, res) => {
+
+async function listarJuegos(req, res) {
     try {
         const juegos = await juegosServicio.listarJuegos();
         res.status(200).json({
@@ -51,14 +66,19 @@ const listarJuegos = async (req, res) => {
     }
 };
 
-const crearJuego = async (req, res) => {
+async function crearJuego(req, res){
     try {
         console.log("Archivos recibidos:", req.files);
         console.log("Datos recibidos:", req.body);
 
         const datos = armarDatosJuego(req);
 
-        console.log("Datos procesados:", datos);
+        if (!datos.Portada || !datos.Banner) {
+            return res.status(400).json({
+                ok: false,
+                mensaje: "La portada y el banner son obligatorios"
+            });
+        }
 
         const respuesta = await juegosServicio.crearJuego(datos);
 
@@ -75,7 +95,9 @@ const crearJuego = async (req, res) => {
     }
 };
 
-const eliminarJuego = async (req, res) => {
+
+
+async function eliminarJuego(req, res){
     try {
         const { id } = req.params;
 
@@ -93,24 +115,41 @@ const eliminarJuego = async (req, res) => {
     }
 };
 
-const modificarJuego = async (req, res) => {
+
+async function modificarJuego(req, res) {
     try {
         const { id } = req.params;
-        const datos = armarDatosJuego(req);
 
+        const [juegos] = await require("../db").execute(
+            "SELECT * FROM Juegos WHERE idJuego = ?",
+            [id]
+        );
+
+        if (juegos.length === 0) {
+            return res.status(404).json({
+                ok: false,
+                mensaje: "No se encontró el videojuego"
+            });
+        }
+        
+        const datos = armarDatosJuego(req, juegos[0]);
+        console.log("DATOS PROCESADOS:", datos);
         const respuesta = await juegosServicio.modificarJuego(id, datos);
+        res.status(200).json(respuesta);
 
-        return res.status(200).json(respuesta);
+        console.log("PORTADA:", req.files?.portada);
+        console.log("BANNER:", req.files?.banner);
 
     } catch (error) {
-        console.error("Error al modificar juego:", error);
+        console.error("Error al modificar:", error);
 
-        return res.status(error.status || 500).json({
+        res.status(error.status || 500).json({
             ok: false,
-            mensaje: error.message || "Error al modificar el videojuego"
+            mensaje: error.message
         });
     }
-};
+}
+
 
 module.exports = {
     listarJuegos, crearJuego, eliminarJuego, modificarJuego

@@ -5,9 +5,11 @@ const express = require("express");
 const app = express();
 const path = require("path");
 const cors = require("cors");
+
 app.use(cors({
     origin: "http://localhost:5173",
-    allowedHeaders: ['Content-Type']
+    methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+    allowedHeaders: ["Content-Type", "Authorization"]
 }));
 
 const authRoutes = require('./rutas/authRuta');
