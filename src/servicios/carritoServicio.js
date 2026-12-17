@@ -81,7 +81,6 @@ const agregarJuego = async (idUsuario, idJuego) => {
     }
 };
 
-// Cambiar la cantidad de un juego.
 const modificarCantidad = async (idUsuario, idJuego, cantidad) => {
     const [resultado] = await db.execute(
         `UPDATE DetalleCarrito DC
@@ -129,14 +128,20 @@ const eliminarJuego = async (idUsuario, idJuego) => {
     return { mensaje: "Juego eliminado del carrito" };
 };
 
+
 const comprarCarrito = async (idUsuario) => {
     const conexion = await db.getConnection();
 
     try {
         await conexion.beginTransaction();
 
+        // 1. Buscar el carrito del usuario y bloquearlo
         const [carritos] = await conexion.execute(
-            "SELECT idCarrito FROM Carrito WHERE idUsuario = ? LIMIT 1 FOR UPDATE",
+            `SELECT idCarrito
+             FROM Carrito
+             WHERE idUsuario = ?
+             LIMIT 1
+             FOR UPDATE`,
             [idUsuario]
         );
 
@@ -146,8 +151,17 @@ const comprarCarrito = async (idUsuario) => {
 
         const idCarrito = carritos[0].idCarrito;
 
+        // 2. Obtener los juegos, cantidades y precios actuales
         const [juegos] = await conexion.execute(
-            "SELECT idJuego FROM DetalleCarrito WHERE idCarrito = ?",
+            `SELECT
+                DC.idJuego,
+                DC.Cantidad,
+                J.Precio
+             FROM DetalleCarrito DC
+             INNER JOIN Juegos J
+                ON DC.idJuego = J.idJuego
+             WHERE DC.idCarrito = ?
+             FOR UPDATE`,
             [idCarrito]
         );
 
@@ -155,22 +169,63 @@ const comprarCarrito = async (idUsuario) => {
             throw new Error("El carrito está vacío");
         }
 
+        // 3. Calcular el total en el backend
+        const total = juegos.reduce((acumulado, juego) => {
+            return acumulado +
+                Number(juego.Precio) * Number(juego.Cantidad);
+        }, 0);
+
+        // 4. Registrar la venta
+        const fechaVenta = Math.floor(Date.now() / 1000);
+
+        const [venta] = await conexion.execute(
+            `INSERT INTO Ventas
+             (idUsuario, TotalVenta, FechaVenta)
+             VALUES (?, ?, ?)`,
+            [idUsuario, total, fechaVenta]
+        );
+
+        const idVenta = venta.insertId;
+
+        // 5. Registrar cada juego comprado
+        for (const juego of juegos) {
+            await conexion.execute(
+                `INSERT INTO DetalleVentas
+                 (idVenta, idJuego, Cantidad, PrecioUnitario)
+                 VALUES (?, ?, ?, ?)`,
+                [
+                    idVenta,
+                    juego.idJuego,
+                    juego.Cantidad,
+                    juego.Precio
+                ]
+            );
+        }
+
+        // 6. Agregar los juegos a la biblioteca
         await conexion.execute(
-            `INSERT IGNORE INTO Biblioteca (idUsuario, idJuego, Favorito)
-            SELECT ?, DC.idJuego, 0 FROM Carrito C INNER JOIN DetalleCarrito DC
-            ON C.idCarrito = DC.idCarrito WHERE C.idUsuario = ?;`,
+            `INSERT IGNORE INTO Biblioteca
+             (idUsuario, idJuego, Favorito)
+             SELECT ?, DC.idJuego, 0
+             FROM DetalleCarrito DC
+             WHERE DC.idCarrito = ?`,
             [idUsuario, idCarrito]
         );
 
+        // 7. Vaciar el carrito
         await conexion.execute(
-            "DELETE FROM DetalleCarrito WHERE idCarrito = ?",
+            `DELETE FROM DetalleCarrito
+             WHERE idCarrito = ?`,
             [idCarrito]
         );
 
+        // 8. Confirmar todas las operaciones
         await conexion.commit();
 
         return {
             mensaje: "Compra realizada correctamente",
+            idVenta,
+            total,
             cantidadJuegos: juegos.length
         };
 
@@ -181,6 +236,7 @@ const comprarCarrito = async (idUsuario) => {
         conexion.release();
     }
 };
+
 
 module.exports = {
     listarCarrito,

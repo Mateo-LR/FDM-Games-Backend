@@ -28,29 +28,6 @@ async function registro(nombre, email, pass) {
                 email: email
             }
         };
-
-        if (usuarios.length > 0) {
-
-            const nombreExiste = usuarios.some(
-                usuario => usuario.NombreUsuario === nombre
-            );
-
-            const emailExiste = usuarios.some(
-                usuario => usuario.CorreoUsuario === email
-            );
-
-            if (nombreExiste) {
-                const error = new Error('El nombre de usuario ya está registrado');
-                error.status = 409;
-                throw error;
-            }
-
-            if (emailExiste) {
-                const error = new Error('El correo electrónico ya está registrado');
-                error.status = 409;
-                throw error;
-            }
-        };
     } catch (error) {
         await conexion.rollback();
         if (error.code === 'ER_DUP_ENTRY') {
@@ -114,6 +91,46 @@ async function login(identificador, pass) {
     };
 }
 
+
+async function modificarPerfil(idUsuario, nombre, email) {
+    try {
+        const [resultado] = await db.execute(
+            `UPDATE Usuarios
+             SET NombreUsuario = ?, CorreoUsuario = ?
+             WHERE idUsuario = ?`,
+            [nombre, email, idUsuario]
+        );
+
+        if (resultado.affectedRows === 0) {
+            const error = new Error("No se encontró el usuario");
+            error.status = 404;
+            throw error;
+        }
+
+        return {
+            ok: true,
+            mensaje: "Perfil actualizado correctamente",
+            usuario: {
+                idUsuario,
+                nombre,
+                email
+            }
+        };
+
+    } catch (error) {
+        if (error.code === "ER_DUP_ENTRY") {
+            const duplicado = new Error(
+                "Ese nombre de usuario o correo ya está registrado"
+            );
+            duplicado.status = 409;
+            throw duplicado;
+        }
+
+        throw error;
+    }
+}
+
+
 module.exports = {
-    registro, login
+    registro, login, modificarPerfil
 };

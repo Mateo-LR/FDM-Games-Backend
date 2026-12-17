@@ -1,4 +1,3 @@
-const { ok } = require('node:assert');
 const servicio = require('../servicios/authServicio')
 
 async function registrar(req, res) {
@@ -42,6 +41,43 @@ async function login(req, res) {
     }
 }
 
+async function modificarPerfil(req, res) {
+    try {
+        let { nombre, email } = req.body;
+
+        nombre = nombre?.trim();
+        email = email?.trim();
+
+        if (!nombre || !email) {
+            return res.status(400).json({
+                ok: false,
+                mensaje: "El nombre y el correo son obligatorios"
+            });
+        }
+
+        const idUsuario = req.usuario.idUsuario;
+
+        const respuesta = await servicio.modificarPerfil(
+            idUsuario,
+            nombre,
+            email
+        );
+
+        return res.status(200).json(respuesta);
+
+    } catch (error) {
+        console.error("Error al modificar perfil:", error);
+
+        return res.status(error.status || 500).json({
+            ok: false,
+            mensaje: error.message || "Error interno del servidor"
+        });
+    }
+}
+
+
+
+
 module.exports = {
-    registrar, login
+    registrar, login, modificarPerfil
 };
