@@ -4,7 +4,6 @@ const servicio = require('../servicios/authServicio')
 async function registrar(req, res) {
     const {nombre, email,pass} = (req.body);
     if(!nombre || !email || !pass){
-
         return res.status(400).json({
             ok: false,
             mensaje: 'Todos los datos son obligatorios'

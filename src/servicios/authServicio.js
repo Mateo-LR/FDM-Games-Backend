@@ -7,7 +7,6 @@ const ROUNDS = Number(process.env.SALT_ROUNDS) || 10;
 
 async function registro(nombre, email, pass) {
     const conexion = await db.getConnection();
-
     try {
         await conexion.beginTransaction();
         const passwordHash = await bcrypt.hash(pass, ROUNDS);
